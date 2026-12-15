@@ -10,9 +10,12 @@ async function bootDatabase() {
   try {
     await db.connect();
     console.log('Database ready.');
+    const { replicaSet } = db.capabilities();
+    console.log(replicaSet ? 'Replica set detected: transactions and change streams are ON.' : 'Single server: transactions are skipped and the live feed polls instead.');
     if (config.seedOnStart) {
       try { await require('./seed').seed(); } catch (e) { console.error('Seeding failed:', redact(e.message)); }
     }
+    await require('./activity').backfill().catch((e) => console.error('Feed backfill failed:', redact(e.message)));
   } catch (e) {
     await db.close().catch(() => {});
     console.error(`Database not ready yet (${redact(config.mongoUri)}): ${redact(e.message)}`);

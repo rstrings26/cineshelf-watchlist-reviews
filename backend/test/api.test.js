@@ -262,3 +262,26 @@ test('MongoDB itself rejects invalid documents (schema validation)', async () =>
   await assert.rejects(col('watchlist').insertOne({ ...entry, _id: new ObjectId() }), (e) => e.code === 11000);
   await recomputeMovieStats(entry.movieId);
 });
+
+test('live feed logs public shelf actions; recommendations answer', async () => {
+  await col('activity').deleteMany({});
+  const put = (movie, body, token) => call('PUT', `/api/watchlist/${movie}`, { token, body });
+  await put(ids.inception, { status: 'plan', isPublic: false }, tokens.ali);       // start from a known state
+  await put(ids.casablanca, { status: 'plan', isPublic: false }, tokens.ali);
+  await col('activity').deleteMany({});
+  await put(ids.inception, { status: 'watched', rating: 9, review: 'Loved it.', isPublic: true }, tokens.ali);
+  await put(ids.casablanca, { status: 'watched', rating: 8, isPublic: false }, tokens.ali);   // private: must not appear
+  const feed = await call('GET', '/api/discover/activity');
+  assert.equal(feed.status, 200);
+  assert.equal(feed.body.data.length, 1);
+  assert.equal(feed.body.data[0].title, 'Inception');
+  assert.equal(feed.body.data[0].type, 'reviewed');
+
+  const similar = await call('GET', `/api/discover/similar/${ids.inception}`);
+  assert.equal(similar.status, 200);
+  assert.ok(Array.isArray(similar.body.data));
+  assert.equal((await call('GET', '/api/discover/for-you')).status, 401);
+  const mine = await call('GET', '/api/discover/for-you', { token: tokens.ali });
+  assert.equal(mine.status, 200);
+  assert.ok(mine.body.data.every((m) => m.id !== ids.inception && m.id !== ids.casablanca));
+});

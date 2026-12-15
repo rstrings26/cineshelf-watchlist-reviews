@@ -3,6 +3,7 @@ const config = require('./config');
 
 let client = null;
 let db = null;
+let replicaSet = false;   // true on Atlas / any replica set: unlocks transactions and change streams
 
 // Rules MongoDB itself enforces, so bad data is rejected even if it bypasses the API.
 const validators = {
@@ -48,6 +49,17 @@ const validators = {
       watchedOn: { bsonType: 'date' },
       likes: { bsonType: 'array', items: { bsonType: 'objectId' } }
     }
+  },
+  // A small public log of what members do ("Sam rated Dune 9/10"). Old rows expire by themselves.
+  activity: {
+    bsonType: 'object',
+    required: ['type', 'user', 'title', 'at'],
+    properties: {
+      type: { enum: ['plan', 'watching', 'watched', 'reviewed'] },
+      user: { bsonType: 'string', maxLength: 40 },
+      title: { bsonType: 'string', maxLength: 120 },
+      at: { bsonType: 'date' }
+    }
   }
 };
 
@@ -71,7 +83,13 @@ const indexes = {
     [{ movieId: 1, updatedAt: -1 }, {
       name: 'public_reviews',
       partialFilterExpression: { isPublic: true, review: { $exists: true } }
-    }]
+    }],
+    // "People who liked X also liked...": finds a film's fans by rating, and a fan's other films by user.
+    [{ movieId: 1, rating: -1 }, { name: 'film_fans' }]
+  ],
+  // TTL index: MongoDB deletes feed rows 30 days after they were created.
+  activity: [
+    [{ at: 1 }, { name: 'activity_ttl', expireAfterSeconds: 30 * 24 * 3600 }]
   ]
 };
 
@@ -88,6 +106,7 @@ async function ensureSchema(database) {
 async function connect(uri = config.mongoUri, name = config.dbName) {
   client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
   await client.connect();
+  try { replicaSet = !!(await client.db('admin').command({ hello: 1 })).setName; } catch { replicaSet = false; }
   const database = client.db(name);
   await ensureSchema(database);
   db = database;           // only "ready" once the schema and indexes are in place
@@ -109,6 +128,22 @@ async function close() {
   if (client) await client.close();
   client = null;
   db = null;
+  replicaSet = false;
 }
 
-module.exports = { connect, col, ping, close, isReady };
+const capabilities = () => ({ replicaSet, transactions: replicaSet, changeStreams: replicaSet });
+
+// Runs fn as one all-or-nothing transaction. On a plain single server (no replica set) it just runs fn.
+async function withTx(fn) {
+  if (!replicaSet) return fn(undefined);
+  const session = client.startSession();
+  try {
+    let out;
+    await session.withTransaction(async () => { out = await fn(session); });
+    return out;
+  } finally {
+    await session.endSession();
+  }
+}
+
+module.exports = { connect, col, ping, close, isReady, capabilities, withTx };

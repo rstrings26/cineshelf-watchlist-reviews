@@ -3,7 +3,7 @@ const { col } = require('./db');
 // Computed pattern: a film's average rating and counters are stored on the film itself,
 // and re-calculated from the watchlist whenever an entry for that film changes.
 // Lists and sorting then read one small document instead of aggregating on every request.
-async function recomputeMovieStats(movieId) {
+async function recomputeMovieStats(movieId, session) {
   const [s] = await col('watchlist').aggregate([
     { $match: { movieId } },
     {
@@ -18,7 +18,7 @@ async function recomputeMovieStats(movieId) {
         }
       }
     }
-  ]).toArray();
+  ], { session }).toArray();
 
   const ratingCount = s ? s.ratingCount : 0;
   await col('movies').updateOne({ _id: movieId }, {
@@ -29,7 +29,7 @@ async function recomputeMovieStats(movieId) {
       ratingCount,
       ratingAvg: ratingCount ? Math.round((s.ratingSum / ratingCount) * 100) / 100 : 0
     }
-  });
+  }, { session });
 }
 
 module.exports = { recomputeMovieStats };

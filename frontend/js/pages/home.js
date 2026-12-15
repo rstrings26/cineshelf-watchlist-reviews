@@ -1,6 +1,7 @@
 import { api, session } from '../api.js';
-import { $, $$, esc, poster, burst, movieCard, ribbons, countUp, fmtDate } from '../ui.js';
+import { $, $$, esc, poster, burst, movieCard, ribbons, countUp, fmtDate, reveal } from '../ui.js';
 import { openSpin } from '../spin.js';
+import { mountFeed } from '../live.js';
 
 const MOODS = [
   { label: 'Cozy', cls: 'yellow', genres: ['Animation', 'Family', 'Comedy'] },
@@ -26,6 +27,17 @@ function badge() {
 }
 
 const rail = (list) => `<div class="rail-wrap"><button class="rail-btn prev" type="button" aria-label="Scroll left">‹</button><div class="rail">${list.map((m, i) => movieCard(m, i)).join('')}</div><button class="rail-btn next" type="button" aria-label="Scroll right">›</button></div>`;
+
+function wireRails(scope) {
+  $$('.rail-wrap', scope).forEach((w) => {
+    const r = w.querySelector('.rail'), prev = w.querySelector('.prev'), next = w.querySelector('.next');
+    const sync = () => { prev.hidden = r.scrollLeft < 8; next.hidden = r.scrollLeft + r.clientWidth >= r.scrollWidth - 8; };
+    prev.onclick = () => r.scrollBy({ left: -r.clientWidth * .8, behavior: 'smooth' });
+    next.onclick = () => r.scrollBy({ left: r.clientWidth * .8, behavior: 'smooth' });
+    r.addEventListener('scroll', sync, { passive: true });
+    sync();
+  });
+}
 
 export async function render(app) {
   const c = await api('/stats/community');
@@ -59,6 +71,15 @@ export async function render(app) {
       <div class="counter" style="--c:var(--blue)"><b data-count="${c.totals.members}">0</b><span>Members on CineShelf</span></div>
       <div class="counter" style="--c:var(--mint)"><b data-count="${c.totals.reviews}">0</b><span>Public reviews</span></div>
     </div>
+
+    <section class="block reveal live-block">
+      <div class="sticker-card feed" id="feed"><p class="feed-note">Loading the live feed…</p></div>
+    </section>
+
+    ${session.user ? `<section class="block" id="for-you" hidden>
+      <div class="head reveal"><div><h2>Picked for you</h2><p class="sub" id="for-you-sub"></p></div></div>
+      <div id="for-you-rail"></div>
+    </section>` : ''}
 
     <section class="block reveal" id="mood">
       <div class="head"><div><h2>What's the mood?</h2><p class="sub">Tap one and let the reel decide.</p></div></div>
@@ -96,16 +117,20 @@ export async function render(app) {
       <a class="btn big" href="#/register">Join CineShelf</a></div>`}
   </div>`;
 
+  mountFeed($('#feed', app)).catch(() => { const s = $('#feed', app); if (s) s.closest('section').hidden = true; });
+  if (session.user) {
+    api('/discover/for-you').then((r) => {
+      if (!r.data.length || !document.body.contains(app)) return;
+      $('#for-you-sub', app).textContent = r.basedOn ? `Because you loved ${r.basedOn} film${r.basedOn === 1 ? '' : 's'}, here is what people with your taste scored highly.` : 'Highly rated films to start your shelf.';
+      $('#for-you-rail', app).innerHTML = rail(r.data);
+      $('#for-you', app).hidden = false;
+      wireRails($('#for-you', app));
+      reveal($('#for-you', app));
+    }).catch(() => {});
+  }
   $$('[data-count]', app).forEach((el) => countUp(el, Number(el.dataset.count)));
   $('#spin-any', app).onclick = () => openSpin();
   $('#scroll-down', app).onclick = (e) => { e.preventDefault(); $('.counters', app).scrollIntoView({ behavior: 'smooth' }); };
-  $$('.rail-wrap', app).forEach((w) => {
-    const r = w.querySelector('.rail'), prev = w.querySelector('.prev'), next = w.querySelector('.next');
-    const sync = () => { prev.hidden = r.scrollLeft < 8; next.hidden = r.scrollLeft + r.clientWidth >= r.scrollWidth - 8; };
-    prev.onclick = () => r.scrollBy({ left: -r.clientWidth * .8, behavior: 'smooth' });
-    next.onclick = () => r.scrollBy({ left: r.clientWidth * .8, behavior: 'smooth' });
-    r.addEventListener('scroll', sync, { passive: true });
-    sync();
-  });
+  wireRails(app);
   $$('[data-mood]', app).forEach((b) => { b.onclick = () => openSpin(MOODS[b.dataset.mood]); });
 }

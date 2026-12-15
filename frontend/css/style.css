@@ -313,3 +313,35 @@ dialog::backdrop { background: rgba(3, 25, 20, .55); backdrop-filter: blur(5px);
   .badge-spin { width: 100px; height: 100px; bottom: 4.2rem; } .scroll-label { display: none; } .hbar { grid-template-columns: 80px 1fr 24px; } .winner { grid-template-columns: 80px 1fr; } .persona { flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } .reveal { opacity: 1; transform: none; } html { scroll-behavior: auto; } }
+
+
+/* ---------- live feed ---------- */
+.live-block { margin-top: 1.6rem; }
+.feed { padding: 1.3rem 1.4rem 1rem; }
+.feed-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .7rem; }
+.feed-head h2 { font-size: 1.5rem; margin: 0; }
+.live-pill { display: inline-flex; align-items: center; gap: .45rem; padding: .28rem .8rem; border-radius: 99px; background: var(--lime); color: #0B3B30; font-weight: 800; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; }
+.live-pill i { width: 8px; height: 8px; border-radius: 50%; background: #0B3B30; animation: livepulse 1.4s ease-out infinite; }
+.live-pill.off { background: var(--line); color: var(--ink-2); }
+.live-pill.off i { animation: none; background: var(--ink-2); }
+@keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(11, 59, 48, .55); } 100% { box-shadow: 0 0 0 9px rgba(11, 59, 48, 0); } }
+.feed-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+.feed-row { position: relative; display: flex; align-items: center; gap: .85rem; padding: .5rem .6rem; border-radius: 14px; transition: background .2s; }
+.feed-row:hover { background: var(--line); }
+.feed-row.fresh { animation: feedin .6s cubic-bezier(.2, .8, .2, 1), feedglow 2.8s ease-out; }
+@keyframes feedin { from { opacity: 0; transform: translateY(-14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes feedglow { 0%, 35% { background: color-mix(in srgb, var(--lime) 38%, transparent); } 100% { background: transparent; } }
+.feed-poster { flex: none; width: 36px; }
+.feed-poster .poster { width: 36px; border-radius: 6px; box-shadow: none; aspect-ratio: 2 / 3; }
+.feed-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.feed-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-text small { color: var(--ink-2); font-size: .74rem; }
+.feed-user { color: var(--ink); }
+.feed-score { flex: none; font-weight: 800; font-size: 1.05rem; padding: .15rem .6rem; border-radius: 99px; background: var(--lime); color: #0B3B30; }
+.feed-score i { font-style: normal; font-size: .7rem; opacity: .7; }
+.feed-link { position: absolute; inset: 0; border-radius: 14px; }
+.feed-empty { padding: 1rem; color: var(--ink-2); }
+.feed-note { margin: .7rem .2rem 0; font-size: .78rem; color: var(--ink-2); }
+.feed-note b { color: var(--ink); }
+@media (max-width: 560px) { .feed-text span { white-space: normal; } }
+@media (prefers-reduced-motion: reduce) { .feed-row.fresh, .live-pill i { animation: none; } }

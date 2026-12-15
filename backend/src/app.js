@@ -2,7 +2,7 @@ const path = require('path');
 const express = require('express');
 const compression = require('compression');
 const config = require('./config');
-const { ping, isReady } = require('./db');
+const { ping, isReady, capabilities } = require('./db');
 
 const app = express();
 app.disable('x-powered-by');
@@ -34,7 +34,7 @@ app.use('/api/auth', (req, res, next) => {
 app.get('/api/health', async (req, res) => {
   try {
     await ping();
-    res.json({ status: 'ok', mongodb: 'reachable', demoLogin: config.demoLogin });
+    res.json({ status: 'ok', mongodb: 'reachable', demoLogin: config.demoLogin, ...capabilities() });
   } catch {
     res.status(503).json({ status: 'degraded', mongodb: 'unreachable', demoLogin: config.demoLogin });
   }
@@ -51,6 +51,7 @@ app.use('/api/movies', require('./routes/movies'));
 app.use('/api/watchlist', require('./routes/watchlist'));
 app.use('/api/reviews', require('./routes/reviews'));
 app.use('/api/stats', require('./routes/stats'));
+app.use('/api/discover', require('./routes/discover'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
 

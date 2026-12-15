@@ -41,6 +41,12 @@ The login page has a "Use demo account" button. It is hidden when `NODE_ENV=prod
 - Admin desk: add, edit and delete films, list members, remove abusive reviews.
 - Sky-and-lime design with real posters, light and dark mode (remembered per device), 3D card tilt, confetti, counters and scroll animations (respects reduced motion).
 
+## Live and smart features (MongoDB)
+
+- **Live feed** on the home page: every public shelf action is stored in an `activity` collection (with a TTL index, rows expire after 30 days). A **change stream** pushes each new row to every open browser through Server-Sent Events, so it appears without a refresh. On a plain single server (no replica set) it falls back to a 2 second poll.
+- **Transactions**: saving a shelf entry, updating the film's rating totals and writing the feed row happen in one transaction (needs a replica set such as MongoDB Atlas). Try `node scripts/transaction-demo.js` to watch a failed step roll everything back.
+- **Recommendations** (collaborative filtering with `$lookup` and `$group`): "Fans also liked" on each film page and "Picked for you" on the home page for signed-in members.
+
 ## Deploy on Railway (one service: website + API)
 
 1. Push this folder to a GitHub repository.
