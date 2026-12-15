@@ -1,0 +1,11 @@
+{
+  "name": "cineshelf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CineShelf: movie watchlist and reviews (MongoDB, Express, vanilla JS)",
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "build": "npm --prefix backend install --omit=dev",
+    "start": "node backend/src/server.js"
+  }
+}

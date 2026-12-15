@@ -1,0 +1,8 @@
+/* Self-hosted: no third-party requests for fonts. One variable font covers weights 400 to 800. */
+@font-face {
+  font-family: 'Jakarta';
+  src: url('../fonts/PlusJakartaSans-var.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}

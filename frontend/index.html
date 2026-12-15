@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CineShelf: keep it reel</title>
+  <meta name="description" content="Track what you plan to watch, rate what you watched and share short reviews.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23CBD500'/%3E%3Cpath d='M40 30l32 20-32 20z' fill='%230B3B30'/%3E%3C/svg%3E">
+  <script src="js/theme.js"></script>
+  <link rel="preload" href="fonts/PlusJakartaSans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><span class="stars"></span></div>
+
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="top">
+    <a class="logo" href="#/" aria-label="CineShelf home">CineShelf</a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#/" data-nav="home">Discover</a>
+      <a href="#/browse" data-nav="browse">Browse</a>
+      <a href="#/watchlist" data-nav="watchlist">My shelf</a>
+      <a href="#/stats" data-nav="stats">My stats</a>
+      <a href="#/admin" data-nav="admin" id="nav-admin" hidden>Admin</a>
+    </nav>
+    <form class="search" id="search" role="search">
+      <input id="q" type="search" placeholder="Search films…  press /" aria-label="Search films" autocomplete="off">
+    </form>
+    <button class="theme-btn" id="theme" type="button" aria-label="Switch between light and dark mode" title="Light / dark">
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>
+    </button>
+    <div class="account" id="account"></div>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="foot">
+    <div class="ribbons ribbons-foot" aria-hidden="true"></div>
+    <p>CineShelf: a movie watchlist &amp; reviews app built with MongoDB, Express and vanilla JavaScript.</p>
+  </footer>
+
+  <div id="toasts" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

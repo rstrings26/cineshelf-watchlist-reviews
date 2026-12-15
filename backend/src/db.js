@@ -1,0 +1,111 @@
+const { MongoClient } = require('mongodb');
+const config = require('./config');
+
+let client = null;
+let db = null;
+
+// Rules MongoDB itself enforces, so bad data is rejected even if it bypasses the API.
+const validators = {
+  users: {
+    bsonType: 'object',
+    required: ['name', 'email', 'passwordHash', 'role', 'createdAt'],
+    properties: {
+      name: { bsonType: 'string', minLength: 2, maxLength: 40 },
+      email: { bsonType: 'string', maxLength: 120 },
+      passwordHash: { bsonType: 'string' },
+      role: { enum: ['member', 'admin'] },
+      createdAt: { bsonType: 'date' }
+    }
+  },
+  movies: {
+    bsonType: 'object',
+    required: ['title', 'year', 'director', 'genres', 'runtime', 'ratingAvg', 'ratingCount'],
+    properties: {
+      title: { bsonType: 'string', minLength: 1, maxLength: 120 },
+      year: { bsonType: 'int', minimum: 1888, maximum: 2100 },
+      director: { bsonType: 'string', maxLength: 80 },
+      genres: { bsonType: 'array', minItems: 1, maxItems: 5, items: { bsonType: 'string' } },
+      cast: { bsonType: 'array', maxItems: 10, items: { bsonType: 'string' } },
+      runtime: { bsonType: 'int', minimum: 1, maximum: 600 },
+      synopsis: { bsonType: 'string', maxLength: 800 },
+      posterUrl: { bsonType: 'string', maxLength: 300 },
+      ratingAvg: { bsonType: 'number', minimum: 0, maximum: 10 },
+      ratingCount: { bsonType: 'int', minimum: 0 }
+    }
+  },
+  watchlist: {
+    bsonType: 'object',
+    required: ['userId', 'movieId', 'status', 'createdAt', 'updatedAt'],
+    properties: {
+      userId: { bsonType: 'objectId' },
+      movieId: { bsonType: 'objectId' },
+      status: { enum: ['plan', 'watching', 'watched'] },
+      rating: { bsonType: 'int', minimum: 1, maximum: 10 },
+      review: { bsonType: 'string', maxLength: 1500 },
+      notes: { bsonType: 'string', maxLength: 500 },
+      isPublic: { bsonType: 'bool' },
+      favorite: { bsonType: 'bool' },
+      watchedOn: { bsonType: 'date' },
+      likes: { bsonType: 'array', items: { bsonType: 'objectId' } }
+    }
+  }
+};
+
+const indexes = {
+  users: [
+    [{ email: 1 }, { unique: true, name: 'email_unique' }]
+  ],
+  movies: [
+    [{ title: 1, year: 1 }, { unique: true, name: 'title_year_unique' }],
+    [{ title: 'text', director: 'text', cast: 'text', synopsis: 'text' },
+      { name: 'movie_text', weights: { title: 10, director: 5, cast: 5, synopsis: 1 } }],
+    [{ genres: 1, ratingAvg: -1 }, { name: 'genre_rating' }],
+    [{ ratingAvg: -1, ratingCount: -1 }, { name: 'rating_rank' }],
+    [{ listCount: -1, ratingAvg: -1 }, { name: 'popularity' }],
+    [{ year: -1 }, { name: 'year' }]
+  ],
+  watchlist: [
+    [{ userId: 1, movieId: 1 }, { unique: true, name: 'one_entry_per_user_movie' }],
+    [{ userId: 1, status: 1, updatedAt: -1 }, { name: 'user_status_recent' }],
+    // Only public reviews are indexed: keeps the index small and fast for film pages.
+    [{ movieId: 1, updatedAt: -1 }, {
+      name: 'public_reviews',
+      partialFilterExpression: { isPublic: true, review: { $exists: true } }
+    }]
+  ]
+};
+
+async function ensureSchema(database) {
+  for (const [name, schema] of Object.entries(validators)) {
+    const exists = (await database.listCollections({ name }).toArray()).length > 0;
+    const validator = { $jsonSchema: schema };
+    if (exists) await database.command({ collMod: name, validator, validationLevel: 'strict' });
+    else await database.createCollection(name, { validator, validationLevel: 'strict' });
+    for (const [keys, options] of indexes[name]) await database.collection(name).createIndex(keys, options);
+  }
+}
+
+async function connect(uri = config.mongoUri, name = config.dbName) {
+  client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+  await client.connect();
+  db = client.db(name);
+  await ensureSchema(db);
+  return db;
+}
+
+function col(name) {
+  if (!db) throw new Error('Database is not connected yet.');
+  return db.collection(name);
+}
+
+async function ping() {
+  await client.db('admin').command({ ping: 1 });
+}
+
+async function close() {
+  if (client) await client.close();
+  client = null;
+  db = null;
+}
+
+module.exports = { connect, col, ping, close };
