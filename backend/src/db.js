@@ -97,9 +97,18 @@ async function ensureSchema(database) {
   for (const [name, schema] of Object.entries(validators)) {
     const exists = (await database.listCollections({ name }).toArray()).length > 0;
     const validator = { $jsonSchema: schema };
-    if (exists) await database.command({ collMod: name, validator, validationLevel: 'strict' });
-    else await database.createCollection(name, { validator, validationLevel: 'strict' });
-    for (const [keys, options] of indexes[name]) await database.collection(name).createIndex(keys, options);
+    try {
+      if (exists) await database.command({ collMod: name, validator, validationLevel: 'strict' });
+      else await database.createCollection(name, { validator, validationLevel: 'strict' });
+    } catch (err) {
+      // Atlas "read and write" users cannot run collMod/createCollection. Carry on: the
+      // collection is created on first insert and the app still validates input itself.
+      console.warn(`Schema validator for "${name}" not applied: ${err.message}`);
+    }
+    for (const [keys, options] of indexes[name]) {
+      try { await database.collection(name).createIndex(keys, options); }
+      catch (err) { console.warn(`Index on "${name}" not created: ${err.message}`); }
+    }
   }
 }
 
