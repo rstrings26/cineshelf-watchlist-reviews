@@ -2,7 +2,7 @@ const path = require('path');
 const express = require('express');
 const compression = require('compression');
 const config = require('./config');
-const { ping } = require('./db');
+const { ping, isReady } = require('./db');
 
 const app = express();
 app.disable('x-powered-by');
@@ -38,6 +38,12 @@ app.get('/api/health', async (req, res) => {
   } catch {
     res.status(503).json({ status: 'degraded', mongodb: 'unreachable', demoLogin: config.demoLogin });
   }
+});
+
+// While the database is still starting (or unreachable) answer clearly instead of crashing.
+app.use('/api', (req, res, next) => {
+  if (req.path === '/health' || isReady()) return next();
+  res.status(503).json({ error: 'The database is starting up. Please try again in a moment.' });
 });
 
 app.use('/api/auth', require('./routes/auth'));

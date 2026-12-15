@@ -88,10 +88,13 @@ async function ensureSchema(database) {
 async function connect(uri = config.mongoUri, name = config.dbName) {
   client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
   await client.connect();
-  db = client.db(name);
-  await ensureSchema(db);
+  const database = client.db(name);
+  await ensureSchema(database);
+  db = database;           // only "ready" once the schema and indexes are in place
   return db;
 }
+
+const isReady = () => !!db;
 
 function col(name) {
   if (!db) throw new Error('Database is not connected yet.');
@@ -108,4 +111,4 @@ async function close() {
   db = null;
 }
 
-module.exports = { connect, col, ping, close };
+module.exports = { connect, col, ping, close, isReady };

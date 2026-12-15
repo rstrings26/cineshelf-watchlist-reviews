@@ -1,26 +1,37 @@
 const config = require('./config');
-const { connect, close } = require('./db');
+const db = require('./db');
 const app = require('./app');
 
-(async () => {
-  try {
-    await connect();
-  } catch (e) {
-    console.error(`\nCould not reach MongoDB at ${config.mongoUri}.\nStart it first (scripts\\start-mongo.ps1 or START.bat), then run this again.\n(${e.message})`);
-    process.exit(1);
-  }
-  if (config.seedOnStart) {
-    try { await require('./seed').seed(); } catch (e) { console.error('Seeding failed:', e.message); }
-  }
-  const server = app.listen(config.port, () => {
-    console.log(`CineShelf running at http://localhost:${config.port}`);
-  });
+// Never print the password that is inside a connection string.
+const redact = (text) => String(text).replace(/\/\/[^@\s/]+@/g, '//***:***@');
 
-  const stop = async () => {
-    server.close();
-    await close();
-    process.exit(0);
-  };
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
-})();
+let retryTimer;
+async function bootDatabase() {
+  try {
+    await db.connect();
+    console.log('Database ready.');
+    if (config.seedOnStart) {
+      try { await require('./seed').seed(); } catch (e) { console.error('Seeding failed:', redact(e.message)); }
+    }
+  } catch (e) {
+    await db.close().catch(() => {});
+    console.error(`Database not ready yet (${redact(config.mongoUri)}): ${redact(e.message)}`);
+    console.error('Local: start MongoDB with START.bat. Railway: check the database service. Retrying in 10 seconds...');
+    retryTimer = setTimeout(bootDatabase, 10000);
+  }
+}
+
+// The website starts straight away; the database connects in the background and keeps retrying.
+const server = app.listen(config.port, () => {
+  console.log(`CineShelf running on port ${config.port}`);
+});
+bootDatabase();
+
+const stop = async () => {
+  clearTimeout(retryTimer);
+  server.close();
+  await db.close();
+  process.exit(0);
+};
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);
