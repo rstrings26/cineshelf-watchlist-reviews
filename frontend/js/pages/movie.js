@@ -1,5 +1,5 @@
 import { api, session } from '../api.js';
-import { $, $$, esc, poster, burst, look, movieCard, sticker, toast, confetti, dialog, fmtDate, reveal, STATUS_LABEL } from '../ui.js';
+import { $, $$, esc, poster, burst, look, movieCard, sticker, toast, confetti, dialog, fmtDate, reveal, rail, wireRails, STATUS_LABEL } from '../ui.js';
 import { movieForm } from './admin.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -51,16 +51,19 @@ export async function render(app, { params }) {
       <div id="reviews"></div>
     </section>
 
-    <section class="block" id="fans" hidden><div class="head"><div><h2>Fans also liked</h2><p class="sub">People who scored this 7 or higher also loved these.</p></div></div><div class="rail" id="fans-rail"></div></section>
+    <section class="block" id="fans" hidden><div class="head"><div><h2>Fans also liked</h2><p class="sub">People who scored this 7 or higher also loved these.</p></div></div><div id="fans-rail"></div></section>
 
-    ${film.related.length ? `<section class="block"><div class="head"><h2>If you liked this</h2></div><div class="rail">${film.related.map((m, i) => movieCard(m, i)).join('')}</div></section>` : ''}
+    ${film.related.length ? `<section class="block"><div class="head"><h2>If you liked this</h2></div>${rail(film.related)}</section>` : ''}
   </div>`;
+
+  wireRails(app);
 
   // Collaborative filtering: computed by MongoDB from other members' scores.
   api(`/discover/similar/${film.id}`).then((r) => {
     if (!r.data.length || !document.body.contains(app)) return;
-    $('#fans-rail', app).innerHTML = r.data.map((x, i) => movieCard(x, i)).join('');
+    $('#fans-rail', app).innerHTML = rail(r.data);
     $('#fans', app).hidden = false;
+    wireRails($('#fans', app));
     reveal($('#fans', app));
   }).catch(() => {});
 

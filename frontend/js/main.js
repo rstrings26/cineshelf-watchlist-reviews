@@ -42,12 +42,14 @@ async function route() {
     const mod = await def.page();
     if (mine !== token) return; // a newer navigation started meanwhile
     const params = Object.fromEntries((def.params || []).map((name, i) => [name, match.m[i + 1]]));
-    app.innerHTML = '';
+    // The skeleton stays on screen while the page fetches its data; the page then replaces
+    // it in one go and fades in (no blank frame in between).
+    await mod.render(app, { params, query });
+    if (mine !== token) return;
     app.classList.remove('page-enter');
     void app.offsetWidth;
     app.classList.add('page-enter');
-    await mod.render(app, { params, query });
-    if (mine === token) reveal(app);
+    reveal(app);
   } catch (e) {
     if (mine === token) app.innerHTML = errorBox(e.message);
   }

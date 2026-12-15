@@ -179,3 +179,19 @@ export function pager(page, totalPages) {
   if (totalPages <= 1) return '';
   return `<div class="pager"><button class="btn sm white" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>← Prev</button><span>Page ${page} of ${totalPages}</span><button class="btn sm white" data-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>Next →</button></div>`;
 }
+
+
+// ---------- horizontal film rails with scroll arrows ----------
+export const rail = (list) => `<div class="rail-wrap"><button class="rail-btn prev" type="button" aria-label="Scroll left">‹</button><div class="rail">${list.map((m, i) => movieCard(m, i)).join('')}</div><button class="rail-btn next" type="button" aria-label="Scroll right">›</button></div>`;
+
+export function wireRails(scope) {
+  $$('.rail-wrap', scope).forEach((w) => {
+    const r = w.querySelector('.rail'), prev = w.querySelector('.prev'), next = w.querySelector('.next');
+    const sync = () => { prev.hidden = r.scrollLeft < 8; next.hidden = r.scrollLeft + r.clientWidth >= r.scrollWidth - 8; };
+    prev.onclick = () => r.scrollBy({ left: -r.clientWidth * .8, behavior: 'smooth' });
+    next.onclick = () => r.scrollBy({ left: r.clientWidth * .8, behavior: 'smooth' });
+    r.addEventListener('scroll', sync, { passive: true });
+    sync();
+  });
+}
+

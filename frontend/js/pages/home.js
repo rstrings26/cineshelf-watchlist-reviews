@@ -1,5 +1,5 @@
 import { api, session } from '../api.js';
-import { $, $$, esc, poster, burst, movieCard, ribbons, countUp, fmtDate, reveal } from '../ui.js';
+import { $, $$, esc, poster, burst, movieCard, ribbons, countUp, fmtDate, reveal, rail, wireRails } from '../ui.js';
 import { openSpin } from '../spin.js';
 import { mountFeed } from '../live.js';
 
@@ -24,19 +24,6 @@ function badge() {
       <defs><path id="circ" d="M70,70 m-47,0 a47,47 0 1,1 94,0 a47,47 0 1,1 -94,0"/></defs>
       <g class="rot"><text><textPath href="#circ">CineShelf • Pick it • Watch it • Rate it • </textPath></text></g></svg>
     <span class="arrow" aria-hidden="true">→</span></a>`;
-}
-
-const rail = (list) => `<div class="rail-wrap"><button class="rail-btn prev" type="button" aria-label="Scroll left">‹</button><div class="rail">${list.map((m, i) => movieCard(m, i)).join('')}</div><button class="rail-btn next" type="button" aria-label="Scroll right">›</button></div>`;
-
-function wireRails(scope) {
-  $$('.rail-wrap', scope).forEach((w) => {
-    const r = w.querySelector('.rail'), prev = w.querySelector('.prev'), next = w.querySelector('.next');
-    const sync = () => { prev.hidden = r.scrollLeft < 8; next.hidden = r.scrollLeft + r.clientWidth >= r.scrollWidth - 8; };
-    prev.onclick = () => r.scrollBy({ left: -r.clientWidth * .8, behavior: 'smooth' });
-    next.onclick = () => r.scrollBy({ left: r.clientWidth * .8, behavior: 'smooth' });
-    r.addEventListener('scroll', sync, { passive: true });
-    sync();
-  });
 }
 
 export async function render(app) {
